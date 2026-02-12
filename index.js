@@ -3,33 +3,39 @@ const { Server } = require("socket.io");
 
 const PORT = process.env.PORT || 3000;
 
-// Erstellt einen Standard-HTTP-Server, damit Render (und Pinger) eine Antwort erhalten
 const httpServer = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("Socket Server is running...");
 });
 
-// Verbindet Socket.io mit dem HTTP-Server
 const io = new Server(httpServer, {
   cors: {
-    origin: "*", 
+    origin: "*",
     methods: ["GET", "POST"]
-  }
+  },
+
+  // Force WebSocket (better for mobile)
+  transports: ["websocket"]
 });
 
 io.on("connection", (socket) => {
-  console.log("Verbunden: " + socket.id);
 
-  socket.on("send_trigger", (eventName) => {
-    console.log("Signal erhalten: " + eventName);
-    socket.broadcast.emit("receive_trigger", eventName);
+  console.log("Connected:", socket.id);
+
+  // Receive from client
+  socket.on("trigger", (eventName) => {
+
+    console.log("Received:", eventName);
+
+    // Send to everyone except sender
+    socket.broadcast.emit("trigger", eventName);
   });
 
   socket.on("disconnect", () => {
-    console.log("Getrennt: " + socket.id);
+    console.log("Disconnected:", socket.id);
   });
 });
 
 httpServer.listen(PORT, () => {
-  console.log("Server läuft auf Port: " + PORT);
+  console.log("Server running on port:", PORT);
 });
