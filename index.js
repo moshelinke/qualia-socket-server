@@ -3,43 +3,32 @@ const { Server } = require("socket.io");
 
 const PORT = process.env.PORT || 3000;
 
-// Simple HTTP landing page
 const httpServer = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("Socket Server is running...");
 });
 
 const io = new Server(httpServer, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  },
-  // Mobile devices handle pure WebSockets much more reliably than polling
+  cors: { origin: "*", methods: ["GET", "POST"] },
   transports: ["websocket"]
 });
 
 io.on("connection", (socket) => {
-  console.log(`User Connected: ${socket.id}`);
+  console.log("Connected:", socket.id);
 
-  // Ping handler
-  socket.on("ping", () => {
-    console.log(`Ping from ${socket.id}`);
-    socket.emit("pong");
-  });
-
-  // Trigger handler
-  socket.on("trigger", (eventName) => {
-    console.log(`Broadcast trigger: ${eventName} from ${socket.id}`);
+  // Unity sends 'send_trigger'
+  socket.on("send_trigger", (eventName) => {
+    console.log("Received send_trigger:", eventName);
     
-    // Broadcast to everyone EXCEPT the sender
-    socket.broadcast.emit("trigger", eventName);
+    // Server broadcasts to everyone else as 'receive_trigger'
+    socket.broadcast.emit("receive_trigger", eventName);
   });
 
-  socket.on("disconnect", (reason) => {
-    console.log(`User Disconnected: ${socket.id} Reason: ${reason}`);
+  socket.on("disconnect", () => {
+    console.log("Disconnected:", socket.id);
   });
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+  console.log("Server running on port:", PORT);
 });
